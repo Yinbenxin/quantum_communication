@@ -1,0 +1,125 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations: {}
+  labels:
+    app: quantum-server
+  name: quantum-server
+  namespace: dev-205
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: quantum-server
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: quantum-server
+    spec:
+      containers:
+        - env:
+            - name: PYTHONUNBUFFERED
+              value: '1'
+            - name: ROLE
+              value: server
+            - name: SELF_ADDR
+              value: 0.0.0.0:8901
+            - name: PEER_ADDR
+              value: 10.99.218.234:8901
+            - name: DB_HOST
+              value: 10.99.205.9
+            - name: DB_PORT
+              value: '3306'
+            - name: DB_USER
+              value: root
+            - name: DB_PASSWORD
+              value: Root@123
+            - name: DB_NAME
+              value: quantum
+            - name: SERVICE_PORT
+              value: '8900'
+            - name: PEER_SERVICE_PORT
+              value: '8900'
+            - name: KEY_LEN
+              value: '128'
+          image: '10.12.0.78:5000/algorithm_team-release/quantum_server:1.0'
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: 8900
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+          name: quantum
+          ports:
+            - containerPort: 8900
+              protocol: TCP
+            - containerPort: 8901
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /health
+              port: 8900
+              scheme: HTTP
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 2
+          resources:
+            limits:
+              cpu: '4'
+              memory: 16Gi
+            requests:
+              cpu: '2'
+              memory: 8Gi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app: quantum-server
+  name: quantum-server
+  namespace: dev-205
+spec:
+  clusterIP: 10.99.218.233
+  clusterIPs:
+    - 10.99.218.233
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+    - name: http
+      port: 8900
+      protocol: TCP
+      targetPort: 8900
+    - name: qkd
+      port: 8901
+      protocol: TCP
+      targetPort: 8901
+  selector:
+    app: quantum-server
+  sessionAffinity: None
+  type: ClusterIP
+
